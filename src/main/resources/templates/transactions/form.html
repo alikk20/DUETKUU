@@ -120,6 +120,24 @@
                                     </div>
                                 </div>
 
+                                <!-- Optional Savings Goal Allocation -->
+                                <div class="p-3 border rounded bg-light mb-3" th:if="${!#lists.isEmpty(savingsGoals)}">
+                                    <div class="fw-bold mb-2">Alokasi ke Target Keuangan (Opsional)</div>
+                                    <div class="row g-2">
+                                        <div class="col-md-6">
+                                            <label class="form-label small">Pilih Target</label>
+                                            <select class="form-select form-select-sm" name="savingsGoalId">
+                                                <option value="">-- Tidak dialokasikan --</option>
+                                                <option th:each="g : ${savingsGoals}" th:value="${g.id}" th:text="${g.name}"></option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small">Nominal Alokasi Virtual (Rp)</label>
+                                            <input type="number" min="0" step="1" value="0" name="goalAllocationAmount" class="form-control form-control-sm">
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <div class="d-flex justify-content-end gap-2">
                                     <a th:href="@{/}" class="btn btn-outline-secondary">Batal</a>
                                     <button type="submit" class="btn btn-tosca px-4">Simpan Hitung Ulang</button>

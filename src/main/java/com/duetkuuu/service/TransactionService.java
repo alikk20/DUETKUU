@@ -60,26 +60,31 @@ public class TransactionService {
         initialBalanceRepository.save(balance);
 
         // Optional automatic allocation to Savings Goal
-        if (form.getSavingsGoalId() != null
-                && form.getGoalAllocationAmount() != null
-                && form.getGoalAllocationAmount().compareTo(BigDecimal.ZERO) > 0) {
-            SavingsGoal goal = savingsGoalRepository.findById(form.getSavingsGoalId())
-                    .orElseThrow(() -> new IllegalArgumentException("Target tabungan tidak ditemukan."));
-            goal.setCollectedAmount(goal.getCollectedAmount().add(form.getGoalAllocationAmount()));
-            savingsGoalRepository.save(goal);
-
-            SavingsGoalTransaction sgt = new SavingsGoalTransaction();
-            sgt.setSavingsGoal(goal);
-            sgt.setTransaction(tx);
-            sgt.setType(GoalTransactionType.ADD);
-            sgt.setMethod(AllocationMethod.AUTOMATIC);
-            sgt.setAmount(form.getGoalAllocationAmount());
-            sgt.setNotes("Alokasi otomatis dari transaksi: " + (tx.getDescription() != null ? tx.getDescription() : tx.getCategory()));
-            sgt.setTransactionDate(tx.getTransactionDate());
-            savingsGoalTransactionRepository.save(sgt);
-        }
+        allocateToSavingsGoal(form.getSavingsGoalId(), form.getGoalAllocationAmount(), tx,
+                "Alokasi otomatis dari transaksi: " + (tx.getDescription() != null ? tx.getDescription() : tx.getCategory()));
 
         return tx;
+    }
+
+    private void allocateToSavingsGoal(Long savingsGoalId, BigDecimal allocationAmount,
+                                       Transaction linkedTx, String notes) {
+        if (savingsGoalId == null || allocationAmount == null || allocationAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            return;
+        }
+        SavingsGoal goal = savingsGoalRepository.findById(savingsGoalId)
+                .orElseThrow(() -> new IllegalArgumentException("Target tabungan tidak ditemukan."));
+        goal.setCollectedAmount(goal.getCollectedAmount().add(allocationAmount));
+        savingsGoalRepository.save(goal);
+
+        SavingsGoalTransaction sgt = new SavingsGoalTransaction();
+        sgt.setSavingsGoal(goal);
+        sgt.setTransaction(linkedTx);
+        sgt.setType(GoalTransactionType.ADD);
+        sgt.setMethod(linkedTx != null ? AllocationMethod.AUTOMATIC : AllocationMethod.MANUAL);
+        sgt.setAmount(allocationAmount);
+        sgt.setNotes(notes);
+        sgt.setTransactionDate(linkedTx != null ? linkedTx.getTransactionDate() : LocalDateTime.now());
+        savingsGoalTransactionRepository.save(sgt);
     }
 
     @Transactional
@@ -134,6 +139,12 @@ public class TransactionService {
      */
     @Transactional
     public Transaction reconcileActualBalance(InitialSetupForm form, String description) {
+        return reconcileActualBalance(form, description, null, null);
+    }
+
+    @Transactional
+    public Transaction reconcileActualBalance(InitialSetupForm form, String description,
+                                              Long savingsGoalId, BigDecimal goalAllocationAmount) {
         InitialBalance balance = getRequiredBalance();
 
         BigDecimal newCash = BigDecimal.ZERO;
@@ -169,6 +180,8 @@ public class TransactionService {
 
         if (cashDelta.compareTo(BigDecimal.ZERO) == 0 && saldoDelta.compareTo(BigDecimal.ZERO) == 0) {
             initialBalanceRepository.save(balance);
+            allocateToSavingsGoal(savingsGoalId, goalAllocationAmount, null,
+                    hasText(description) ? description.trim() : "Alokasi saat hitung ulang keuangan");
             return null;
         }
 
@@ -223,7 +236,10 @@ public class TransactionService {
             tx.setAffectsNetReport(true);
         }
 
-        return transactionRepository.save(tx);
+        Transaction saved = transactionRepository.save(tx);
+        allocateToSavingsGoal(savingsGoalId, goalAllocationAmount, saved,
+                "Alokasi otomatis dari hitung ulang: " + saved.getDescription());
+        return saved;
     }
 
     private FundSource resolveSource(BigDecimal cashPart, BigDecimal saldoPart) {

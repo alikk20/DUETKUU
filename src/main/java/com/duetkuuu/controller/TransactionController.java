@@ -98,7 +98,10 @@ public class TransactionController {
     }
 
     @PostMapping("/reconcile")
-    public String reconcile(@RequestParam Map<String, String> params, RedirectAttributes redirectAttributes) {
+    public String reconcile(@RequestParam Map<String, String> params,
+                            @RequestParam(required = false) Long savingsGoalId,
+                            @RequestParam(required = false) BigDecimal goalAllocationAmount,
+                            RedirectAttributes redirectAttributes) {
         try {
             InitialSetupForm form = new InitialSetupForm();
             for (int denom : InitialSetupForm.DENOMINATIONS) {
@@ -111,9 +114,13 @@ public class TransactionController {
                     ? new BigDecimal(rawSaldo.trim())
                     : BigDecimal.ZERO);
 
-            Transaction tx = transactionService.reconcileActualBalance(form, params.get("description"));
+            Transaction tx = transactionService.reconcileActualBalance(
+                    form, params.get("description"), savingsGoalId, goalAllocationAmount);
             if (tx == null) {
-                redirectAttributes.addFlashAttribute("successMessage", "Jumlah keuangan sama dengan sebelumnya (tidak ada selisih).");
+                redirectAttributes.addFlashAttribute("successMessage",
+                        savingsGoalId != null && goalAllocationAmount != null && goalAllocationAmount.compareTo(BigDecimal.ZERO) > 0
+                                ? "Alokasi target keuangan berhasil disimpan."
+                                : "Jumlah keuangan sama dengan sebelumnya (tidak ada selisih).");
             } else {
                 redirectAttributes.addFlashAttribute("successMessage", "Hitung ulang keuangan berhasil dicatat (" + tx.getType().getLabel() + ").");
             }

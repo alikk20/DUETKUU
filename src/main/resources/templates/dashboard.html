@@ -106,8 +106,8 @@
                     Total : <span th:text="${@currencyUtil.formatRupiah(summary.totalPrimaryFinance)}">Rp0</span>
                 </div>
                 <div class="text-muted fw-bold small">
-                    Total Aset (Cash + Saldo + Kebutuhan Pokok) :
-                    <span class="text-dark" th:text="${@currencyUtil.formatRupiah(summary.totalAssets)}">Rp0</span>
+                    Total Keuangan Kebutuhan Pokok :
+                    <span class="text-dark" th:text="${@currencyUtil.formatRupiah(summary.essentialFundBalance)}">Rp0</span>
                 </div>
             </div>
 

@@ -235,5 +235,22 @@ class DuetkuuuWorkflowTest {
 
         assertThat(dashboardService.getSummary().getCashBalance()).isEqualByComparingTo("280000");
         assertThat(dashboardService.getSummary().getDailyNetChange()).isEqualByComparingTo("30000");
+
+        // Reconcile +50k Saldo with allocation to SavingsGoal
+        SavingsGoal goal = savingsGoalService.createGoal("Target Baru", new BigDecimal("1000000"), BigDecimal.ZERO, null);
+        mockMvc.perform(post("/transactions/reconcile")
+                        .param("qty_100000", "2")
+                        .param("qty_50000", "1")
+                        .param("qty_20000", "1")
+                        .param("qty_10000", "1")
+                        .param("actualSaldo", "550000")
+                        .param("savingsGoalId", goal.getId().toString())
+                        .param("goalAllocationAmount", "50000")
+                        .param("description", "Pendapatan masuk target"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/"));
+
+        assertThat(dashboardService.getSummary().getSaldoBalance()).isEqualByComparingTo("550000");
+        assertThat(savingsGoalService.findAll().get(0).getCollectedAmount()).isEqualByComparingTo("50000");
     }
 }

@@ -71,8 +71,11 @@
                             <div class="small text-muted mb-1">
                                 Target: <span th:text="${@currencyUtil.formatRupiah(goal.targetAmount)}">Rp0</span>
                             </div>
-                            <div class="small text-muted mb-3">
+                            <div class="small text-muted mb-1">
                                 Sisa Target: <span th:text="${@currencyUtil.formatRupiah(goal.remainingAmount)}">Rp0</span>
+                            </div>
+                            <div class="small fw-bold text-primary mb-3">
+                                Total Saldo (Cash + Saldo): <span th:text="${@currencyUtil.formatRupiah(totalPrimaryFinance)}">Rp0</span>
                             </div>
 
                             <!-- Alokasi Cepat -->

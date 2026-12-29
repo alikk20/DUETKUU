@@ -1,7 +1,9 @@
 package com.duetkuuu.controller;
 
+import com.duetkuuu.dto.DashboardSummaryDto;
 import com.duetkuuu.entity.enums.AllocationMethod;
 import com.duetkuuu.entity.enums.GoalTransactionType;
+import com.duetkuuu.service.DashboardService;
 import com.duetkuuu.service.SavingsGoalService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -15,15 +17,22 @@ import java.math.BigDecimal;
 public class SavingsGoalController {
 
     private final SavingsGoalService savingsGoalService;
+    private final DashboardService dashboardService;
 
-    public SavingsGoalController(SavingsGoalService savingsGoalService) {
+    public SavingsGoalController(SavingsGoalService savingsGoalService,
+                                 DashboardService dashboardService) {
         this.savingsGoalService = savingsGoalService;
+        this.dashboardService = dashboardService;
     }
 
     @GetMapping
     public String index(Model model) {
+        DashboardSummaryDto summary = dashboardService.getSummary();
         model.addAttribute("goals", savingsGoalService.findAll());
         model.addAttribute("history", savingsGoalService.findRecentHistory());
+        model.addAttribute("totalPrimaryFinance", summary.getTotalPrimaryFinance());
+        model.addAttribute("cashBalance", summary.getCashBalance());
+        model.addAttribute("saldoBalance", summary.getSaldoBalance());
         model.addAttribute("activeMenu", "savings");
         return "savings/index";
     }

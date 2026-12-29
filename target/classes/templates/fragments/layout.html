@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' - DUETKUUU'">DUETKUUU</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link th:href="@{/css/duetkuuu.css}" rel="stylesheet">
+</head>
+<body>
+
+<div th:fragment="header(bannerTitle, activeMenu)">
+    <header class="brand-header">
+        <h1 class="brand-title">DUETKUUU</h1>
+    </header>
+    <div class="sub-banner">
+        <h2 th:text="${bannerTitle}">LAPORAN KEUANGAN</h2>
+    </div>
+    <nav class="duet-nav">
+        <div class="container">
+            <ul class="nav nav-pills justify-content-center flex-wrap gap-2">
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${activeMenu == 'dashboard'} ? 'active'" th:href="@{/}">
+                        <i class="bi bi-speedometer2 me-1"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${activeMenu == 'new-transaction'} ? 'active'" th:href="@{/transactions/new}">
+                        <i class="bi bi-plus-circle me-1"></i> Tambah Transaksi
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${activeMenu == 'history'} ? 'active'" th:href="@{/transactions}">
+                        <i class="bi bi-clock-history me-1"></i> Riwayat Transaksi
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${activeMenu == 'savings'} ? 'active'" th:href="@{/savings-goals}">
+                        <i class="bi bi-bullseye me-1"></i> Target Keuangan
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${activeMenu == 'essential'} ? 'active'" th:href="@{/essential-funds}">
+                        <i class="bi bi-tools me-1"></i> Kebutuhan Pokok
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${activeMenu == 'wishlist'} ? 'active'" th:href="@{/wishlist}">
+                        <i class="bi bi-heart me-1"></i> Wishlist
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${activeMenu == 'settings'} ? 'active'" th:href="@{/settings}">
+                        <i class="bi bi-gear me-1"></i> Pengaturan
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+</div>
+
+<div th:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Kebutuhan Pokok')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: header('DANA KEBUTUHAN POKOK', 'essential')}"></div>
+
+<main class="container py-4">
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Summary Card -->
+    <div class="goal-panel p-4 mb-4">
+        <div class="row align-items-center">
+            <div class="col-md-3 text-center">
+                <div class="goal-percent" th:text="${fund.progressPercentage} + '%'">0%</div>
+                <div class="duet-progress">
+                    <div class="duet-progress-bar" th:style="'width:' + ${fund.progressPercentage} + '%'"></div>
+                </div>
+            </div>
+            <div class="col-md-9">
+                <h4 class="fw-bold mb-1">KEBUTUHAN POKOK (Oli Mesin, Oli Gardan, Kuota Internet)</h4>
+                <div class="row mt-2">
+                    <div class="col-sm-4">
+                        <small class="text-muted fw-bold d-block">Dana Terkumpul</small>
+                        <span class="fs-5 fw-bold text-success" th:text="${@currencyUtil.formatRupiah(fund.currentAmount)}">Rp0</span>
+                    </div>
+                    <div class="col-sm-4">
+                        <small class="text-muted fw-bold d-block">Target Gabungan</small>
+                        <span class="fs-5 fw-bold" th:text="${@currencyUtil.formatRupiah(fund.targetAmount)}">Rp150.000</span>
+                    </div>
+                    <div class="col-sm-4">
+                        <small class="text-muted fw-bold d-block">Sisa Target</small>
+                        <span class="fs-5 fw-bold text-danger" th:text="${@currencyUtil.formatRupiah(fund.remainingAmount)}">Rp150.000</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Forms: Sisihkan Dana & Gunakan Dana -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header text-white fw-bold" style="background-color: var(--tosca);">
+                    1. Sisihkan Dana ke Kebutuhan Pokok
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/essential-funds/allocate}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Sumber Dana Utama</label>
+                            <select name="sourceFund" class="form-select" required>
+                                <option value="CASH">Cash</option>
+                                <option value="SALDO">Saldo (Rekening / E-Wallet)</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Nominal Penyisihan (Rp)</label>
+                            <input type="number" min="1" step="1" name="amount" class="form-control" placeholder="Contoh: 10000" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Catatan</label>
+                            <input type="text" name="notes" class="form-control" placeholder="Contoh: Sisihkan dari orderan hari ini">
+                        </div>
+                        <button type="submit" class="btn btn-tosca w-100">Sisihkan Dana</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-dark text-white fw-bold">
+                    2. Gunakan Dana Kebutuhan Pokok
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/essential-funds/use}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Kategori Kebutuhan</label>
+                            <select name="category" class="form-select" required>
+                                <option value="OLI_MESIN">Oli Mesin</option>
+                                <option value="OLI_GARDAN">Oli Gardan</option>
+                                <option value="KUOTA_INTERNET">Kuota Internet</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Nominal Penggunaan (Rp)</label>
+                            <input type="number" min="1" step="1" name="amount" class="form-control" placeholder="Contoh: 15000" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Catatan</label>
+                            <input type="text" name="notes" class="form-control" placeholder="Contoh: Beli oli gardan motor">
+                        </div>
+                        <button type="submit" class="btn btn-dark w-100">Catat Penggunaan Dana</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Riwayat Transaksi Kebutuhan Pokok -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-light fw-bold">Riwayat Dana Kebutuhan Pokok</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-striped align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Jenis</th>
+                        <th>Kategori</th>
+                        <th>Sumber</th>
+                        <th>Catatan</th>
+                        <th class="text-end">Nominal</th>
+                        <th class="text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="tx : ${history}">
+                        <td th:text="${#temporals.format(tx.transactionDate, 'dd-MM-yyyy HH:mm')}"></td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${tx.type.name() == 'ALLOCATE'} ? 'bg-success' : 'bg-secondary'"
+                                  th:text="${tx.type.label}"></span>
+                        </td>
+                        <td th:text="${tx.category.label}"></td>
+                        <td th:text="${tx.sourceFund.label}"></td>
+                        <td th:text="${tx.notes}"></td>
+                        <td class="text-end fw-bold"
+                            th:classappend="${tx.type.name() == 'ALLOCATE'} ? 'text-success' : 'text-danger'"
+                            th:text="${@currencyUtil.formatRupiah(tx.amount)}"></td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                    data-bs-toggle="modal" th:attr="data-bs-target='#editEssModal' + ${tx.id}">
+                                Edit
+                            </button>
+
+                            <!-- Edit Modal -->
+                            <div class="modal fade text-start" th:id="'editEssModal' + ${tx.id}" tabindex="-1">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content">
+                                        <form th:action="@{/essential-funds/transactions/{id}/update(id=${tx.id})}" method="post">
+                                            <div class="modal-header" style="background-color: var(--tosca); color: white;">
+                                                <h5 class="modal-title fw-bold">Edit Transaksi Kebutuhan Pokok</h5>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div class="mb-2" th:if="${tx.type.name() == 'ALLOCATE'}">
+                                                    <label class="form-label fw-bold small">Sumber Dana</label>
+                                                    <select name="sourceFund" class="form-select">
+                                                        <option value="CASH" th:selected="${tx.sourceFund.name() == 'CASH'}">Cash</option>
+                                                        <option value="SALDO" th:selected="${tx.sourceFund.name() == 'SALDO'}">Saldo</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-2" th:if="${tx.type.name() == 'USE'}">
+                                                    <label class="form-label fw-bold small">Kategori</label>
+                                                    <select name="category" class="form-select">
+                                                        <option value="OLI_MESIN" th:selected="${tx.category.name() == 'OLI_MESIN'}">Oli Mesin</option>
+                                                        <option value="OLI_GARDAN" th:selected="${tx.category.name() == 'OLI_GARDAN'}">Oli Gardan</option>
+                                                        <option value="KUOTA_INTERNET" th:selected="${tx.category.name() == 'KUOTA_INTERNET'}">Kuota Internet</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-2">
+                                                    <label class="form-label fw-bold small">Nominal (Rp)</label>
+                                                    <input type="number" min="1" step="1" name="amount" class="form-control" th:value="${tx.amount.longValue()}" required>
+                                                </div>
+                                                <div class="mb-2">
+                                                    <label class="form-label fw-bold small">Catatan</label>
+                                                    <input type="text" name="notes" class="form-control" th:value="${tx.notes}">
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="submit" class="btn btn-tosca">Simpan Perubahan</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(history)}">
+                        <td colspan="7" class="text-center text-muted py-3">Belum ada riwayat transaksi kebutuhan pokok.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

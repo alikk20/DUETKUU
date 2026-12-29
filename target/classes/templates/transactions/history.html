@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Riwayat Transaksi')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: header('RIWAYAT TRANSAKSI', 'history')}"></div>
+
+<main class="container py-4">
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Filter & Search -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <form th:action="@{/transactions}" method="get" class="row g-2 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold">Dari Tanggal</label>
+                    <input type="date" name="startDate" class="form-control form-control-sm" th:value="${startDate}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold">Sampai Tanggal</label>
+                    <input type="date" name="endDate" class="form-control form-control-sm" th:value="${endDate}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold">Jenis</label>
+                    <select name="type" class="form-select form-select-sm">
+                        <option value="">Semua Jenis</option>
+                        <option th:each="t : ${T(com.duetkuuu.entity.enums.TransactionType).values()}"
+                                th:value="${t}" th:text="${t.label}" th:selected="${selectedType == t}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold">Kategori</label>
+                    <select name="category" class="form-select form-select-sm">
+                        <option value="">Semua Kategori</option>
+                        <option th:each="c : ${incomeCategories}" th:value="${c}" th:text="${c}" th:selected="${selectedCategory == c}"></option>
+                        <option th:each="c : ${expenseCategories}" th:value="${c}" th:text="${c}" th:selected="${selectedCategory == c}"></option>
+                        <option value="Transfer Internal" th:selected="${selectedCategory == 'Transfer Internal'}">Transfer Internal</option>
+                        <option value="Penyesuaian Saldo" th:selected="${selectedCategory == 'Penyesuaian Saldo'}">Penyesuaian Saldo</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold">Urutkan</label>
+                    <select name="sort" class="form-select form-select-sm">
+                        <option value="dateDesc" th:selected="${sort == 'dateDesc'}">Terbaru</option>
+                        <option value="dateAsc" th:selected="${sort == 'dateAsc'}">Terlama</option>
+                        <option value="amountDesc" th:selected="${sort == 'amountDesc'}">Nominal Terbesar</option>
+                        <option value="amountAsc" th:selected="${sort == 'amountAsc'}">Nominal Terkecil</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold">Pencarian</label>
+                    <input type="text" name="keyword" class="form-control form-control-sm" placeholder="Cari keterangan..." th:value="${keyword}">
+                </div>
+                <div class="col-12 d-flex justify-content-between mt-3">
+                    <a th:href="@{/transactions}" class="btn btn-sm btn-outline-secondary">Reset Filter</a>
+                    <div class="d-flex gap-2">
+                        <a th:href="@{/transactions/new}" class="btn btn-sm btn-outline-dark">+ Tambah Transaksi</a>
+                        <button type="submit" class="btn btn-sm btn-tosca px-4">Terapkan Filter</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead style="background-color: var(--tosca); color: white;">
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Keterangan</th>
+                        <th>Kategori</th>
+                        <th>Jenis</th>
+                        <th>Sumber Dana</th>
+                        <th class="text-end">Nominal</th>
+                        <th class="text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="tx : ${transactions.content}">
+                        <td class="small" th:text="${#temporals.format(tx.transactionDate, 'dd-MM-yyyy HH:mm')}"></td>
+                        <td th:text="${tx.description != null && !tx.description.isBlank()} ? ${tx.description} : '-'"></td>
+                        <td th:text="${tx.category}"></td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${tx.type.name() == 'INCOME'} ? 'bg-success' : (${tx.type.name() == 'EXPENSE'} ? 'bg-danger' : (${tx.type.name() == 'TRANSFER'} ? 'bg-info text-dark' : 'bg-secondary'))"
+                                  th:text="${tx.type.label}"></span>
+                        </td>
+                        <td>
+                            <span th:text="${tx.sourceFund.label}"></span>
+                            <span th:if="${tx.type.name() == 'TRANSFER'}" th:text="' &rarr; ' + ${tx.targetFund.label}"></span>
+                        </td>
+                        <td class="text-end fw-bold"
+                            th:classappend="${tx.type.name() == 'INCOME'} ? 'text-success' : (${tx.type.name() == 'EXPENSE'} ? 'text-danger' : 'text-dark')"
+                            th:text="${@currencyUtil.formatRupiah(tx.amount)}"></td>
+                        <td class="text-center">
+                            <div class="d-flex gap-1 justify-content-center">
+                                <a th:href="@{/transactions/{id}/edit(id=${tx.id})}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                <form th:action="@{/transactions/{id}/delete(id=${tx.id})}" method="post"
+                                      onsubmit="return confirm('Hapus transaksi ini? Saldo akan disesuaikan kembali.')">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${transactions.empty}">
+                        <td colspan="7" class="text-center text-muted py-4">Tidak ada transaksi ditemukan.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center" th:if="${transactions.totalPages > 1}">
+            <small class="text-muted">
+                Halaman <span th:text="${transactions.number + 1}">1</span> dari <span th:text="${transactions.totalPages}">1</span>
+                (Total <span th:text="${transactions.totalElements}">0</span> transaksi)
+            </small>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item" th:classappend="${transactions.first} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/transactions(page=${transactions.number - 1}, startDate=${startDate}, endDate=${endDate}, type=${selectedType}, category=${selectedCategory}, keyword=${keyword}, sort=${sort})}">
+                            &laquo;
+                        </a>
+                    </li>
+                    <li class="page-item"
+                        th:each="p : ${#numbers.sequence(0, transactions.totalPages - 1)}"
+                        th:classappend="${p == transactions.number} ? 'active'">
+                        <a class="page-link"
+                           th:text="${p + 1}"
+                           th:href="@{/transactions(page=${p}, startDate=${startDate}, endDate=${endDate}, type=${selectedType}, category=${selectedCategory}, keyword=${keyword}, sort=${sort})}">
+                        </a>
+                    </li>
+                    <li class="page-item" th:classappend="${transactions.last} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/transactions(page=${transactions.number + 1}, startDate=${startDate}, endDate=${endDate}, type=${selectedType}, category=${selectedCategory}, keyword=${keyword}, sort=${sort})}">
+                            &raquo;
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

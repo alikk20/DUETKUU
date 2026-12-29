@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${isEdit} ? 'Edit Transaksi' : 'Tambah Transaksi')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: header(${isEdit} ? 'EDIT TRANSAKSI' : 'TAMBAH TRANSAKSI', ${activeMenu})}"></div>
+
+<main class="container py-4">
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+
+            <!-- Mode Tabs (Only on Create) -->
+            <ul class="nav nav-tabs mb-3 fw-bold" th:if="${!isEdit}" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link"
+                            th:classappend="${param.type == null} ? 'active'"
+                            id="tab-reconcile"
+                            data-bs-toggle="tab"
+                            data-bs-target="#pane-reconcile"
+                            type="button" role="tab">
+                        <i class="bi bi-calculator me-1"></i> Hitung Ulang Keuangan (Pecahan &amp; Saldo)
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link"
+                            th:classappend="${param.type != null} ? 'active'"
+                            id="tab-single"
+                            data-bs-toggle="tab"
+                            data-bs-target="#pane-single"
+                            type="button" role="tab">
+                        <i class="bi bi-receipt me-1"></i> Catat Transaksi Satuan
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- TAB 1: HITUNG ULANG KEUANGAN AKTUAL -->
+                <div class="tab-pane fade"
+                     th:if="${!isEdit}"
+                     th:classappend="${param.type == null} ? 'show active'"
+                     id="pane-reconcile" role="tabpanel">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header text-white fw-bold" style="background-color: var(--tosca);">
+                            Hitung Ulang Uang Cash &amp; Saldo Saat Ini
+                        </div>
+                        <div class="card-body p-4">
+                            <p class="small text-muted mb-3">
+                                Hitung ulang jumlah lembar uang tunai dan total saldo Anda saat ini. Sistem akan otomatis membandingkan dengan posisi sebelumnya dan mencatat selisihnya sebagai <strong>+ Pendapatan</strong> atau <strong>- Pengeluaran</strong>.
+                            </p>
+
+                            <form th:action="@{/transactions/reconcile}" method="post" id="reconcileForm"
+                                  th:attr="data-prev-cash=${currentCash}, data-prev-saldo=${currentSaldo}">
+
+                                <h6 class="fw-bold mb-2">1. Pecahan Uang Cash Aktual</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered align-middle">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Pecahan</th>
+                                                <th style="width: 140px;">Jumlah Lembar</th>
+                                                <th class="text-end">Subtotal</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr th:each="denom : ${T(com.duetkuuu.dto.InitialSetupForm).DENOMINATIONS}">
+                                                <td class="fw-bold" th:text="${@currencyUtil.formatRupiah(denom)}">Rp100.000</td>
+                                                <td>
+                                                    <input type="number"
+                                                           min="0"
+                                                           class="form-control form-control-sm rec-denom-qty"
+                                                           th:name="'qty_' + ${denom}"
+                                                           th:value="${actualForm.quantities.get(denom)}"
+                                                           th:attr="data-denom=${denom}">
+                                                </td>
+                                                <td class="text-end fw-bold rec-denom-subtotal" th:attr="data-denom=${denom}">Rp0</td>
+                                            </tr>
+                                        </tbody>
+                                        <tfoot>
+                                            <tr class="table-light">
+                                                <th colspan="2" class="text-end">Total Cash Aktual:</th>
+                                                <th class="text-end fs-6 text-success" id="recCashTotal">Rp0</th>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+
+                                <h6 class="fw-bold mt-3 mb-2">2. Total Saldo Aktual (Rekening &amp; E-Wallet)</h6>
+                                <div class="input-group mb-3">
+                                    <span class="input-group-text fw-bold">Rp</span>
+                                    <input type="number" min="0" step="1" name="actualSaldo" id="recSaldoInput"
+                                           class="form-control" th:value="${currentSaldo.longValue()}" required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold small">Keterangan (Opsional)</label>
+                                    <input type="text" name="description" class="form-control"
+                                           placeholder="Contoh: Tutup orderan ShopeeFood malam / Jajan & parkir">
+                                </div>
+
+                                <!-- Live Delta Summary -->
+                                <div class="p-3 border rounded bg-light mb-3">
+                                    <div class="row text-center g-2">
+                                        <div class="col-md-4">
+                                            <small class="text-muted fw-bold d-block">Total Sebelumnya</small>
+                                            <span class="fw-bold fs-6" th:text="${@currencyUtil.formatRupiah(currentCash.add(currentSaldo))}">Rp0</span>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <small class="text-muted fw-bold d-block">Total Aktual Sekarang</small>
+                                            <span class="fw-bold fs-6" id="recGrandTotal">Rp0</span>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <small class="text-muted fw-bold d-block">Selisih (Pendapatan / Pengeluaran)</small>
+                                            <span class="fw-bold fs-5" id="recDeltaDisplay">Rp0</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a th:href="@{/}" class="btn btn-outline-secondary">Batal</a>
+                                    <button type="submit" class="btn btn-tosca px-4">Simpan Hitung Ulang</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: CATAT TRANSAKSI SATUAN -->
+                <div class="tab-pane fade"
+                     th:classappend="${isEdit || param.type != null} ? 'show active'"
+                     id="pane-single" role="tabpanel">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header text-white fw-bold" style="background-color: var(--tosca);"
+                             th:text="${isEdit} ? 'Form Edit Transaksi' : 'Catat Transaksi Baru'">
+                            Catat Transaksi Baru
+                        </div>
+                        <div class="card-body p-4">
+                            <form th:action="${isEdit} ? @{/transactions/{id}(id=${form.id})} : @{/transactions}"
+                                  th:object="${form}" method="post">
+
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Tanggal &amp; Waktu</label>
+                                        <input type="datetime-local" class="form-control" th:field="*{transactionDate}" required>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Jenis Transaksi</label>
+                                        <select class="form-select" id="txType" th:field="*{type}" required>
+                                            <option th:each="t : ${T(com.duetkuuu.entity.enums.TransactionType).values()}"
+                                                    th:value="${t}" th:text="${t.label}"></option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-6" id="categoryGroup">
+                                        <label class="form-label fw-bold">Kategori</label>
+                                        <select class="form-select" id="txCategory" th:field="*{category}">
+                                            <optgroup label="Pemasukan" id="incomeCatGroup">
+                                                <option th:each="c : ${incomeCategories}" th:value="${c}" th:text="${c}"></option>
+                                            </optgroup>
+                                            <optgroup label="Pengeluaran" id="expenseCatGroup">
+                                                <option th:each="c : ${expenseCategories}" th:value="${c}" th:text="${c}"></option>
+                                            </optgroup>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Nominal Total (Rp)</label>
+                                        <input type="number" min="1" step="1" class="form-control" id="txAmount" th:field="*{amount}" required>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold" id="sourceFundLabel">Sumber / Tujuan Dana</label>
+                                        <select class="form-select" id="txSourceFund" th:field="*{sourceFund}" required>
+                                            <option value="CASH">Cash</option>
+                                            <option value="SALDO">Saldo (Rekening / E-Wallet)</option>
+                                            <option value="SPLIT" id="splitOption">Dibagi ke Cash &amp; Saldo</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-6 d-none" id="adjustmentDirectionGroup">
+                                        <label class="form-label fw-bold">Arah Penyesuaian</label>
+                                        <select class="form-select" th:field="*{adjustmentDirection}">
+                                            <option value="ADD">Tambah (+)</option>
+                                            <option value="SUBTRACT">Kurangi (-)</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Split Income Inputs -->
+                                    <div class="col-12 d-none" id="splitInputsGroup">
+                                        <div class="p-3 bg-light border rounded">
+                                            <div class="fw-bold mb-2 small text-muted">
+                                                Pembagian Pemasukan (Cash + Saldo harus sama dengan Nominal Total)
+                                            </div>
+                                            <div class="row g-2">
+                                                <div class="col-md-6">
+                                                    <label class="form-label small fw-bold">Masuk ke Cash (Rp)</label>
+                                                    <input type="number" min="0" step="1" class="form-control" id="splitCashInput" th:field="*{cashAmount}">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label small fw-bold">Masuk ke Saldo (Rp)</label>
+                                                    <input type="number" min="0" step="1" class="form-control" id="splitSaldoInput" th:field="*{saldoAmount}">
+                                                </div>
+                                            </div>
+                                            <div class="small mt-2 fw-bold" id="splitValidationMsg"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12">
+                                        <label class="form-label fw-bold">Keterangan</label>
+                                        <input type="text" class="form-control" th:field="*{description}" placeholder="Contoh: Orderan ShopeeFood siang / Beli bensin Pertalite">
+                                    </div>
+
+                                    <!-- Optional Savings Goal Auto-Allocation (only on new INCOME) -->
+                                    <div class="col-12" th:if="${!isEdit && !#lists.isEmpty(savingsGoals)}" id="goalAllocationGroup">
+                                        <div class="p-3 border rounded bg-light">
+                                            <div class="fw-bold mb-2">Alokasi Otomatis ke Target Keuangan (Opsional)</div>
+                                            <div class="row g-2">
+                                                <div class="col-md-6">
+                                                    <label class="form-label small">Pilih Target</label>
+                                                    <select class="form-select form-select-sm" th:field="*{savingsGoalId}">
+                                                        <option value="">-- Tidak dialokasikan --</option>
+                                                        <option th:each="g : ${savingsGoals}" th:value="${g.id}" th:text="${g.name}"></option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label small">Nominal Alokasi Virtual (Rp)</label>
+                                                    <input type="number" min="0" step="1" class="form-control form-control-sm" th:field="*{goalAllocationAmount}">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-end gap-2 mt-4">
+                                    <a th:href="@{/}" class="btn btn-outline-secondary">Batal</a>
+                                    <button type="submit" class="btn btn-tosca px-4" id="submitTxBtn">Simpan Transaksi</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/js/transaction-form.js}"></script>
+</body>
+</html>

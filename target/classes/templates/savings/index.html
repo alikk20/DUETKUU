@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Target Keuangan')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: header('TARGET KEUANGAN', 'savings')}"></div>
+
+<main class="container py-4">
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="alert alert-info small mb-4">
+        <i class="bi bi-info-circle me-1"></i>
+        Target tabungan adalah <strong>alokasi virtual</strong> dari uang yang sudah ada di Cash/Saldo. Menambah atau mengurangi alokasi tidak mengubah Cash, Saldo, maupun Total Aset.
+    </div>
+
+    <div class="row g-4">
+        <!-- Form Tambah Target -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header text-white fw-bold" style="background-color: var(--tosca);">Tambah Target Baru</div>
+                <div class="card-body">
+                    <form th:action="@{/savings-goals}" method="post">
+                        <div class="mb-2">
+                            <label class="form-label fw-bold small">Nama Target</label>
+                            <input type="text" name="name" class="form-control" placeholder="Contoh: Dana Darurat / HP Baru" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-bold small">Nominal Target (Rp)</label>
+                            <input type="number" min="1" step="1" name="targetAmount" class="form-control" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-bold small">Jumlah Terkumpul Awal (Rp)</label>
+                            <input type="number" min="0" step="1" name="collectedAmount" value="0" class="form-control">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Catatan</label>
+                            <textarea name="notes" class="form-control" rows="2"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-tosca w-100">Simpan Target</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Daftar Target -->
+        <div class="col-lg-8">
+            <div class="row g-3" th:if="${!#lists.isEmpty(goals)}">
+                <div class="col-md-6" th:each="goal : ${goals}">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <h5 class="fw-bold mb-1" th:text="${goal.name}">Target</h5>
+                                <span class="badge bg-dark" th:text="${goal.progressPercentage} + '%'">0%</span>
+                            </div>
+                            <p class="small text-muted mb-2" th:text="${goal.notes}">Catatan</p>
+
+                            <div class="duet-progress mb-2">
+                                <div class="duet-progress-bar" th:style="'width:' + ${goal.progressPercentage} + '%'"></div>
+                            </div>
+
+                            <div class="small fw-bold mb-1">
+                                Terkumpul: <span class="text-success" th:text="${@currencyUtil.formatRupiah(goal.collectedAmount)}">Rp0</span>
+                            </div>
+                            <div class="small text-muted mb-1">
+                                Target: <span th:text="${@currencyUtil.formatRupiah(goal.targetAmount)}">Rp0</span>
+                            </div>
+                            <div class="small text-muted mb-3">
+                                Sisa Target: <span th:text="${@currencyUtil.formatRupiah(goal.remainingAmount)}">Rp0</span>
+                            </div>
+
+                            <!-- Alokasi Cepat -->
+                            <form th:action="@{/savings-goals/{id}/allocate(id=${goal.id})}" method="post" class="border-top pt-2">
+                                <div class="row g-1 mb-2">
+                                    <div class="col-5">
+                                        <select name="type" class="form-select form-select-sm">
+                                            <option value="ADD">+ Tambah</option>
+                                            <option value="SUBTRACT">- Kurangi</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-7">
+                                        <input type="number" min="1" step="1" name="amount" class="form-control form-control-sm" placeholder="Nominal (Rp)" required>
+                                    </div>
+                                </div>
+                                <div class="input-group input-group-sm mb-2">
+                                    <input type="text" name="notes" class="form-control" placeholder="Keterangan alokasi">
+                                    <button type="submit" class="btn btn-tosca">Proses</button>
+                                </div>
+                            </form>
+
+                            <div class="d-flex justify-content-between mt-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary"
+                                        data-bs-toggle="modal" th:attr="data-bs-target='#editGoalModal' + ${goal.id}">
+                                    Edit
+                                </button>
+                                <form th:action="@{/savings-goals/{id}/delete(id=${goal.id})}" method="post"
+                                      onsubmit="return confirm('Hapus target ini?')">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Edit Modal -->
+                    <div class="modal fade" th:id="'editGoalModal' + ${goal.id}" tabindex="-1">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <form th:action="@{/savings-goals/{id}/update(id=${goal.id})}" method="post">
+                                    <div class="modal-header" style="background-color: var(--tosca); color: white;">
+                                        <h5 class="modal-title fw-bold">Edit Target</h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-2">
+                                            <label class="form-label fw-bold small">Nama Target</label>
+                                            <input type="text" name="name" class="form-control" th:value="${goal.name}" required>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label fw-bold small">Nominal Target (Rp)</label>
+                                            <input type="number" min="1" step="1" name="targetAmount" class="form-control" th:value="${goal.targetAmount.longValue()}" required>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label fw-bold small">Catatan</label>
+                                            <textarea name="notes" class="form-control" rows="2" th:text="${goal.notes}"></textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="submit" class="btn btn-tosca">Simpan Perubahan</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div th:if="${#lists.isEmpty(goals)}" class="alert alert-light border text-center">
+                Belum ada target keuangan. Silakan buat target baru di sebelah kiri.
+            </div>
+        </div>
+    </div>
+
+    <!-- Riwayat Alokasi -->
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-header bg-light fw-bold">Riwayat Alokasi Target Keuangan</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-striped mb-0">
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Target</th>
+                        <th>Jenis</th>
+                        <th>Metode</th>
+                        <th>Keterangan</th>
+                        <th class="text-end">Nominal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="h : ${history}">
+                        <td th:text="${#temporals.format(h.transactionDate, 'dd-MM-yyyy HH:mm')}"></td>
+                        <td class="fw-bold" th:text="${h.savingsGoal.name}"></td>
+                        <td th:text="${h.type.label}"></td>
+                        <td th:text="${h.method.label}"></td>
+                        <td th:text="${h.notes}"></td>
+                        <td class="text-end fw-bold"
+                            th:classappend="${h.type.name() == 'ADD'} ? 'text-success' : 'text-danger'"
+                            th:text="${@currencyUtil.formatRupiah(h.amount)}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(history)}">
+                        <td colspan="6" class="text-center text-muted py-3">Belum ada riwayat alokasi.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

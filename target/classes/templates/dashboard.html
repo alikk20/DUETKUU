@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: header('LAPORAN KEUANGAN', 'dashboard')}"></div>
+
+<main class="container py-4">
+
+    <!-- Alert messages -->
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Top 4 Cards -->
+    <div class="row g-3 mb-4">
+        <!-- PENDAPATAN -->
+        <div class="col-md-3 col-sm-6">
+            <div class="duet-card">
+                <div class="duet-card-header">PENDAPATAN</div>
+                <div class="duet-card-body">
+                    <p class="metric-value"
+                       th:classappend="${summary.dailyNetChange.signum() > 0} ? 'metric-positive' : (${summary.dailyNetChange.signum() < 0} ? 'metric-negative' : '')"
+                       th:text="${@currencyUtil.formatSignedRupiah(summary.dailyNetChange)}">
+                        + Rp0
+                    </p>
+                    <small class="text-muted mt-1">Perubahan bersih hari ini</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- CASH -->
+        <div class="col-md-3 col-sm-6">
+            <div class="duet-card">
+                <div class="duet-card-header">CASH</div>
+                <div class="duet-card-body">
+                    <p class="metric-value" th:text="${@currencyUtil.formatRupiah(summary.cashBalance)}">Rp0</p>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-dark mt-2"
+                            data-bs-toggle="modal"
+                            data-bs-target="#cashDenomModal"
+                            th:if="${!#lists.isEmpty(summary.initialDenominations)}">
+                        Detail Pecahan Awal
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SALDO -->
+        <div class="col-md-3 col-sm-6">
+            <div class="duet-card">
+                <div class="duet-card-header">SALDO</div>
+                <div class="duet-card-body">
+                    <p class="metric-value" th:text="${@currencyUtil.formatRupiah(summary.saldoBalance)}">Rp0</p>
+                    <div class="d-flex gap-1 flex-wrap justify-content-center mt-2">
+                        <a th:href="@{/transactions/new(type='INCOME',source='SALDO')}" class="btn btn-sm btn-tosca">+ Saldo</a>
+                        <a th:href="@{/transactions/new(type='EXPENSE',source='SALDO')}" class="btn btn-sm btn-outline-danger">- Saldo</a>
+                        <a th:href="@{/transactions/new(type='TRANSFER')}" class="btn btn-sm btn-outline-dark">Transfer</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- WISHLIST -->
+        <div class="col-md-3 col-sm-6">
+            <div class="duet-card">
+                <div class="duet-card-header">WISHLIST</div>
+                <div class="duet-card-body">
+                    <p class="metric-value metric-wishlist"
+                       th:text="${summary.featuredWishlist != null} ? ${summary.featuredWishlist.itemName} : 'Belum ada'">
+                        Belum ada
+                    </p>
+                    <a th:href="@{/wishlist}" class="btn btn-sm btn-outline-dark mt-2">Kelola Wishlist</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Section: Report Chart (Left) & Total + Targets (Right) -->
+    <div class="row g-4 align-items-stretch">
+        <!-- Report Chart -->
+        <div class="col-lg-6">
+            <div class="duet-card">
+                <div class="duet-card-header">Report Chart</div>
+                <div class="duet-card-body">
+                    <div class="chart-container-box">
+                        <canvas id="weeklyReportChart" height="210"></canvas>
+                    </div>
+                    <div class="d-flex justify-content-between w-100 mt-3 px-2 small fw-bold">
+                        <span class="text-success">Pemasukan 7 Hari: <span th:text="${@currencyUtil.formatRupiah(summary.weeklyIncome)}">Rp0</span></span>
+                        <span class="text-danger">Pengeluaran 7 Hari: <span th:text="${@currencyUtil.formatRupiah(summary.weeklyExpense)}">Rp0</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Keuangan & Targets -->
+        <div class="col-lg-6 d-flex flex-column justify-content-between">
+            <div class="mb-3">
+                <div class="total-finance-title">
+                    Total : <span th:text="${@currencyUtil.formatRupiah(summary.totalPrimaryFinance)}">Rp0</span>
+                </div>
+                <div class="text-muted fw-bold small">
+                    Total Aset (Cash + Saldo + Kebutuhan Pokok) :
+                    <span class="text-dark" th:text="${@currencyUtil.formatRupiah(summary.totalAssets)}">Rp0</span>
+                </div>
+            </div>
+
+            <div class="goal-panel">
+                <!-- Capaian Target -->
+                <div class="goal-panel-row">
+                    <div class="row align-items-center">
+                        <div class="col-4 text-center">
+                            <div class="goal-percent" th:text="${summary.savingsProgressPercentage} + '%'">0%</div>
+                            <div class="duet-progress">
+                                <div class="duet-progress-bar" th:style="'width:' + ${summary.savingsProgressPercentage} + '%'"></div>
+                            </div>
+                        </div>
+                        <div class="col-8">
+                            <div class="fw-bold fs-5">
+                                Target = <span th:text="${@currencyUtil.formatRupiah(summary.totalSavingsTarget)}">Rp0</span>
+                            </div>
+                            <div class="fw-bold small mt-1">
+                                <span th:text="${@currencyUtil.formatRupiah(summary.totalSavingsCollected)}">Rp0</span>
+                                /
+                                <span th:text="${@currencyUtil.formatRupiah(summary.totalSavingsTarget)}">Rp0</span>
+                            </div>
+                            <a th:href="@{/savings-goals}" class="btn btn-sm btn-outline-dark mt-2">Lihat Target</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kebutuhan Pokok -->
+                <div class="goal-panel-row">
+                    <div class="row align-items-center">
+                        <div class="col-4 text-center">
+                            <div class="goal-percent" th:text="${summary.essentialProgressPercentage} + '%'">0%</div>
+                            <div class="duet-progress">
+                                <div class="duet-progress-bar" th:style="'width:' + ${summary.essentialProgressPercentage} + '%'"></div>
+                            </div>
+                        </div>
+                        <div class="col-8">
+                            <div class="fw-bold fs-4">Kebutuhan Pokok</div>
+                            <div class="small fw-bold text-muted">Oli Mesin, Gardan, Kuota</div>
+                            <div class="fw-bold small mt-1" th:if="${summary.essentialFund != null}">
+                                <span th:text="${@currencyUtil.formatRupiah(summary.essentialFund.targetAmount)}">Rp150.000</span>
+                                /
+                                <span th:text="${@currencyUtil.formatRupiah(summary.essentialFund.currentAmount)}">Rp0</span>
+                            </div>
+                            <a th:href="@{/essential-funds}" class="btn btn-sm btn-outline-dark mt-2">Kelola Dana</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Modal Detail Pecahan Awal Cash -->
+<div class="modal fade" id="cashDenomModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: var(--tosca); color: white;">
+                <h5 class="modal-title fw-bold">Detail Pecahan Cash Awal</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted">
+                    Catatan pecahan saat initial setup/penyesuaian awal. Saldo Cash aktual saat ini mengikuti seluruh transaksi.
+                </p>
+                <table class="table table-sm table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Pecahan</th>
+                            <th class="text-center">Jumlah Lembar</th>
+                            <th class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="d : ${summary.initialDenominations}">
+                            <td th:text="${@currencyUtil.formatRupiah(d.denomination)}">Rp100.000</td>
+                            <td class="text-center" th:text="${d.quantity}">0</td>
+                            <td class="text-end" th:text="${@currencyUtil.formatRupiah(d.subtotal)}">Rp0</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Initial Setup Modal -->
+<th:block th:if="${!summary.initialSetupCompleted}">
+    <div th:replace="~{fragments/initial-setup-modal :: modal}"></div>
+</th:block>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script th:src="@{/js/dashboard-chart.js}"></script>
+</body>
+</html>

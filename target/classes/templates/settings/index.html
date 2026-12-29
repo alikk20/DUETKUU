@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Pengaturan')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: header('PENGATURAN & BACKUP', 'settings')}"></div>
+
+<main class="container py-4">
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="row g-4">
+        <!-- Penyesuaian Saldo Awal -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header text-white fw-bold" style="background-color: var(--tosca);">
+                    Penyesuaian Saldo Awal (Tanpa Menghapus Riwayat)
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/settings/adjust-initial}" method="post">
+                        <h6 class="fw-bold mb-2">Pecahan Cash Awal</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Pecahan</th>
+                                        <th style="width: 140px;">Jumlah Lembar</th>
+                                        <th class="text-end">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="denom : ${T(com.duetkuuu.dto.InitialSetupForm).DENOMINATIONS}">
+                                        <td class="fw-bold" th:text="${@currencyUtil.formatRupiah(denom)}"></td>
+                                        <td>
+                                            <input type="number" min="0"
+                                                   class="form-control form-control-sm denom-qty"
+                                                   th:name="'qty_' + ${denom}"
+                                                   th:value="${initialForm.quantities.get(denom)}"
+                                                   th:attr="data-denom=${denom}">
+                                        </td>
+                                        <td class="text-end fw-bold denom-subtotal" th:attr="data-denom=${denom}">Rp0</td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-light">
+                                        <th colspan="2" class="text-end">Total Cash Awal:</th>
+                                        <th class="text-end text-success" id="initialCashTotal">Rp0</th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <h6 class="fw-bold mt-3 mb-2">Saldo Awal (Rekening &amp; E-Wallet)</h6>
+                        <div class="input-group mb-3">
+                            <span class="input-group-text fw-bold">Rp</span>
+                            <input type="number" min="0" step="1" name="initialSaldo" id="initialSaldoInput"
+                                   class="form-control" th:value="${initialForm.initialSaldo.longValue()}" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-tosca">Simpan Penyesuaian</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Backup & Restore -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-dark text-white fw-bold">
+                    Backup Database (SQL)
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">
+                        Unduh salinan lengkap seluruh data keuangan Anda ke dalam file <code>.sql</code>.
+                    </p>
+                    <a th:href="@{/settings/backup}" class="btn btn-tosca w-100">
+                        <i class="bi bi-download me-1"></i> Download Backup SQL Sekarang
+                    </a>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-light fw-bold">Petunjuk Restore Database</div>
+                <div class="card-body small">
+                    <ol class="mb-0 ps-3">
+                        <li class="mb-2">Pastikan MariaDB sudah terpasang dan berjalan di komputer tujuan.</li>
+                        <li class="mb-2">Buat database baru jika belum ada:
+                            <pre class="bg-light p-2 border rounded mt-1 mb-1"><code>CREATE DATABASE IF NOT EXISTS duetkuuu_db;</code></pre>
+                        </li>
+                        <li class="mb-2">Jalankan perintah restore melalui terminal/CMD:
+                            <pre class="bg-light p-2 border rounded mt-1 mb-1"><code>mariadb -u root duetkuuu_db &lt; duetkuuu_backup_YYYYMMDD_HHMMSS.sql</code></pre>
+                        </li>
+                        <li>Jalankan kembali aplikasi <strong>DUETKUUU</strong> dan periksa data pada Dashboard.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/js/initial-setup.js}"></script>
+</body>
+</html>

@@ -133,7 +133,13 @@
                                         </div>
                                         <div class="col-md-6">
                                             <label class="form-label small">Nominal Alokasi Virtual (Rp)</label>
-                                            <input type="number" min="0" step="1" value="0" name="goalAllocationAmount" class="form-control form-control-sm">
+                                            <input type="number" min="0" step="1" value="0" name="goalAllocationAmount" id="recGoalAmount" class="form-control form-control-sm">
+                                            <div class="form-check mt-1">
+                                                <input class="form-check-input" type="checkbox" id="recMatchIncome">
+                                                <label class="form-check-label small text-muted" for="recMatchIncome">
+                                                    Otomatis sesuai jumlah pendapatan
+                                                </label>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -247,7 +253,13 @@
                                                 </div>
                                                 <div class="col-md-6">
                                                     <label class="form-label small">Nominal Alokasi Virtual (Rp)</label>
-                                                    <input type="number" min="0" step="1" class="form-control form-control-sm" th:field="*{goalAllocationAmount}">
+                                                    <input type="number" min="0" step="1" class="form-control form-control-sm" id="txGoalAmount" th:field="*{goalAllocationAmount}">
+                                                    <div class="form-check mt-1">
+                                                        <input class="form-check-input" type="checkbox" id="txMatchIncome">
+                                                        <label class="form-check-label small text-muted" for="txMatchIncome">
+                                                            Otomatis sesuai jumlah pendapatan
+                                                        </label>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>

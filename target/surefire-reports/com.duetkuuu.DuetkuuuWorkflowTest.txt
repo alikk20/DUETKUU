@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: com.duetkuuu.DuetkuuuWorkflowTest
 -------------------------------------------------------------------------------
-Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.548 s -- in com.duetkuuu.DuetkuuuWorkflowTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.463 s -- in com.duetkuuu.DuetkuuuWorkflowTest

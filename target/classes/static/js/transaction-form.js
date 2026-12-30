@@ -86,6 +86,25 @@ document.addEventListener('DOMContentLoaded', function () {
         if (el) el.addEventListener('input', validateSplit);
     });
 
+    // Auto-fill goal allocation from single transaction income amount
+    const txGoalAmount = document.getElementById('txGoalAmount');
+    const txMatchIncome = document.getElementById('txMatchIncome');
+    function syncTxGoalAmount() {
+        if (!txMatchIncome || !txGoalAmount) return;
+        if (txMatchIncome.checked) {
+            const val = typeSelect.value === 'INCOME' ? Math.max(0, Math.round(parseFloat(totalInput.value) || 0)) : 0;
+            txGoalAmount.value = val;
+            txGoalAmount.readOnly = true;
+        } else {
+            txGoalAmount.readOnly = false;
+        }
+    }
+    if (txMatchIncome) {
+        txMatchIncome.addEventListener('change', syncTxGoalAmount);
+        totalInput.addEventListener('input', syncTxGoalAmount);
+        typeSelect.addEventListener('change', syncTxGoalAmount);
+    }
+
     updateFormState();
 
     // Reconcile (Hitung Ulang Keuangan) live calculation
@@ -100,9 +119,22 @@ document.addEventListener('DOMContentLoaded', function () {
         const recCashTotalEl = document.getElementById('recCashTotal');
         const recGrandTotalEl = document.getElementById('recGrandTotal');
         const recDeltaEl = document.getElementById('recDeltaDisplay');
+        const recGoalAmount = document.getElementById('recGoalAmount');
+        const recMatchIncome = document.getElementById('recMatchIncome');
+        let lastDelta = 0;
 
         function formatRp(num) {
             return 'Rp' + Math.round(num).toLocaleString('id-ID');
+        }
+
+        function syncRecGoalAmount() {
+            if (!recMatchIncome || !recGoalAmount) return;
+            if (recMatchIncome.checked) {
+                recGoalAmount.value = lastDelta > 0 ? Math.round(lastDelta) : 0;
+                recGoalAmount.readOnly = true;
+            } else {
+                recGoalAmount.readOnly = false;
+            }
         }
 
         function recalcReconcile() {
@@ -120,6 +152,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const saldo = Math.max(0, parseFloat(recSaldoInput ? recSaldoInput.value : 0) || 0);
             const grandTotal = totalCash + saldo;
             const delta = grandTotal - prevTotal;
+            lastDelta = delta;
 
             if (recCashTotalEl) recCashTotalEl.textContent = formatRp(totalCash);
             if (recGrandTotalEl) recGrandTotalEl.textContent = formatRp(grandTotal);
@@ -135,10 +168,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     recDeltaEl.className = 'fw-bold fs-5 text-muted';
                 }
             }
+            syncRecGoalAmount();
         }
 
         recQtyInputs.forEach(input => input.addEventListener('input', recalcReconcile));
         if (recSaldoInput) recSaldoInput.addEventListener('input', recalcReconcile);
+        if (recMatchIncome) recMatchIncome.addEventListener('change', syncRecGoalAmount);
         recalcReconcile();
     }
 });
